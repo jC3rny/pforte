@@ -203,6 +203,7 @@ A `block` rule for TCP behind such a `pass` rule gets another text, that it bloc
 | Command | Description |
 |---|---|
 | `pforte [--draft <path>]` | Open the UI |
+| `pforte completion zsh` | Print the [completion script for zsh](#completion-in-zsh) |
 | `pforte version`, `pforte help` | Show version and license, or the help |
 
 `pforte` exits with 0 when done, 1 on a failure, 2 on wrong usage and 130 when a signal interrupted it. It uses no colours when `NO_COLOR` is set.
@@ -228,6 +229,16 @@ A `block` rule for TCP behind such a `pass` rule gets another text, that it bloc
 | 2 | Wrong usage |
 | 3 | Only `apply`: not confirmed, the previous rules are active again |
 | 4 | [The rollback failed](#the-rollback-failed), the unconfirmed rules may still be active. Also from `boot` and `refresh`, when they could not roll back an earlier apply or its record is damaged |
+
+### Completion in zsh
+
+Add this line to `~/.zshrc`, below the one that runs `compinit`, and open a new terminal:
+
+```sh
+eval "$(pforte completion zsh)"
+```
+
+`tab` then completes the commands, the flags and the draft files of `pforte` and `pfortectl`, also behind `sudo` and with the full path `/usr/local/libexec/pfortectl`. It only looks at file names and runs neither `pfortectl` nor `sudo`. There is no completion for other shells.
 
 ### Confirm from a script
 

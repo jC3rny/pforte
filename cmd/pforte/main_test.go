@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"errors"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -34,6 +36,9 @@ func TestStart(t *testing.T) {
 		"draft without": {args: []string{"--draft"}, code: exitUsage, errOut: "Usage:"},
 		"unknown":       {args: []string{"x"}, code: exitUsage, errOut: "Usage:"},
 		"version":       {args: []string{"version"}, change: func(s *system) { s.os = "linux" }, out: "AGPL-3.0-only"},
+		"completion":    {args: []string{"completion", "zsh"}, change: func(s *system) { s.os, s.terminal = "linux", false }, out: "compdef _pfortectl pfortectl\n"},
+		"other shell":   {args: []string{"completion", "fish"}, code: exitUsage, errOut: "zsh is the only one"},
+		"no shell":      {args: []string{"completion"}, code: exitUsage, errOut: "zsh is the only one"},
 		"help":          {args: []string{"help"}, change: func(s *system) { s.terminal = false }, out: "--draft <path>"},
 		"not macOS":     {change: func(s *system) { s.os = "linux" }, env: home, code: exitFailed, errOut: "works only there"},
 		"no terminal":   {change: func(s *system) { s.terminal = false }, env: home, code: exitFailed, errOut: "needs a terminal"},
@@ -67,6 +72,26 @@ func TestStart(t *testing.T) {
 				t.Errorf("programs %+v", got.Runner)
 			}
 		})
+	}
+}
+
+// Every command of the help is offered, and nothing else.
+func TestCompletionKnowsTheCommands(t *testing.T) {
+	var documented, offered []string
+	for _, m := range regexp.MustCompile(`(?m)^  pforte ([a-z]+)`).FindAllStringSubmatch(usage, -1) {
+		documented = append(documented, m[1])
+	}
+	own, _, _ := strings.Cut(zshCompletion, "\n_pfortectl() {")
+	for _, m := range regexp.MustCompile(`(?m)^    '([a-z]+):`).FindAllStringSubmatch(own, -1) {
+		offered = append(offered, m[1])
+	}
+	slices.Sort(documented)
+	slices.Sort(offered)
+	if len(documented) == 0 || !slices.Equal(documented, offered) {
+		t.Errorf("the help has %q, the completion offers %q", documented, offered)
+	}
+	if !strings.Contains(own, "--draft=[") {
+		t.Error("the completion does not offer --draft")
 	}
 }
 

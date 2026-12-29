@@ -309,6 +309,7 @@ confirmed rules.
 | Command | Root | Does |
 |---|---|---|
 | `pforte` | no | opens the UI |
+| `pforte completion zsh` | no | prints the completion script |
 | `pfortectl check <draft>` | no | validates the draft and prints the rendered pf rules |
 | `pfortectl apply <draft> [--sha256 <hex>] [--json]` | yes | the procedure above |
 | `pfortectl status [--json]` | yes | pf state, loaded rules, counters, addresses, other anchors |
@@ -335,6 +336,10 @@ one that `apply`, `boot` or `refresh` found, also when its record is damaged.
 - **install** refuses a place that others can change. Running it again is the upgrade: files that are
   right stay, loaded rules do not change.
 - **uninstall** takes the rules out first. If pf refuses, nothing is removed.
+- **completion** is a command of `pforte` and covers both programs with one script, because `pfortectl` is
+  normally not on the `PATH` and runs as root, so it gets nothing that it does not need. The script,
+  `cmd/pforte/completion.zsh`, is written by hand, and a test compares it with the commands and flags of
+  `pfortectl`.
 
 ### Status interface
 
