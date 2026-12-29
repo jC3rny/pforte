@@ -17,6 +17,7 @@ import (
 	"io/fs"
 	"net/netip"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jC3rny/pforte/internal/helper/files"
@@ -72,7 +73,8 @@ func (r Rules) Render() ([]byte, error) { return render.Ruleset(r.Set, r.Hosts.A
 // annotated returns the text for pforte.conf.
 func (r Rules) annotated() ([]byte, error) { return render.Annotated(r.Set, r.Hosts.Addresses()) }
 
-// SameTables reports whether the anchor has exactly the tables that the rules need.
+// SameTables reports whether the loaded rules use exactly the tables that these rules need. pf keeps the
+// table of a removed rule while a connection of that rule is open. No rule uses it, so it does not count.
 func (r Rules) SameTables(live pf.Live) bool {
 	left := map[string]pf.Table{}
 	for _, table := range live.Tables {
@@ -90,7 +92,12 @@ func (r Rules) SameTables(live pf.Live) bool {
 		}
 		delete(left, name)
 	}
-	return len(left) == 0
+	for name := range left {
+		if strings.Contains(live.Rules, "<"+name+">") {
+			return false
+		}
+	}
+	return true
 }
 
 type addressesJSON struct {

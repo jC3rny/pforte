@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jC3rny/pforte/internal/helper/files"
+	"github.com/jC3rny/pforte/internal/pf"
 	"github.com/jC3rny/pforte/internal/rules"
 )
 
@@ -29,6 +30,26 @@ func confirmed(t *testing.T, host string) Rules {
 		t.Fatal(err)
 	}
 	return r
+}
+
+func TestSameTables(t *testing.T) {
+	const rule = `block drop out quick from any to <r_a> label "a"` + "\n"
+	table := func(name, entry string) pf.Table { return pf.Table{Name: name, Entries: []string{entry}} }
+	for name, c := range map[string]struct {
+		rules  string
+		tables []pf.Table
+		want   bool
+	}{
+		"the same":                {rule, []pf.Table{table("r_a", "192.0.2.1")}, true},
+		"other content":           {rule, []pf.Table{table("r_a", "192.0.2.2")}, false},
+		"missing":                 {rule, nil, false},
+		"one that no rule uses":   {rule, []pf.Table{table("r_a", "192.0.2.1"), table("r_b", "192.0.2.2")}, true},
+		"one that some rule uses": {rule + "pass out quick from any to <r_b>\n", []pf.Table{table("r_a", "192.0.2.1"), table("r_b", "192.0.2.2")}, false},
+	} {
+		if got := confirmed(t, "one.example.com").SameTables(pf.Live{Rules: c.rules, Tables: c.tables}); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
 }
 
 func TestCommitAndRead(t *testing.T) {

@@ -63,7 +63,7 @@ token_known() { [ -n "$token" ] && pf -s References | grep -qw -- "$token"; }
 diagnose() {
     echo "::group::pf and pforte"
     local table
-    for show in info rules References; do
+    for show in info rules References states; do
         printf -- '--- pfctl -s %s\n' "$show"
         sudo -n /sbin/pfctl -s "$show" 2>&1 | head -60
     done

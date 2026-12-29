@@ -35,6 +35,8 @@ func (m *machine) changes() (n int) {
 func TestRename(t *testing.T) {
 	m := newMachine(t)
 	m.confirm(blockHost, sshRule)
+	// The table of a removed rule, that pf keeps while a connection is open, is no reason to load again.
+	m.change(func(s *pftest.State) { s.Tables["r_removed"] = []string{"192.0.2.1"} })
 	before, changes := m.state(), m.changes()
 	for _, draft := range [][]string{
 		{named(blockHost, "Web odkudkoli"), sshRule},
@@ -86,7 +88,6 @@ func TestRenameThatTakesTheUsualWay(t *testing.T) {
 		"empty anchor":              func(m *machine) { m.change(func(s *pftest.State) { s.Rules, s.Tables = "", nil }) },
 		"other rules":               func(m *machine) { m.change(func(s *pftest.State) { s.Rules = netRule }) },
 		"another table":             func(m *machine) { m.change(func(s *pftest.State) { s.Tables["r_web"] = []string{"192.0.2.10"} }) },
-		"one table more":            func(m *machine) { m.change(func(s *pftest.State) { s.Tables["x"] = []string{"192.0.2.1"} }) },
 		"pf is off":                 func(m *machine) { m.change(func(s *pftest.State) { s.Enabled, s.Tokens = false, nil }) },
 		"off without its reference": func(m *machine) { m.change(func(s *pftest.State) { s.Enabled = false }) },
 		"the reference is gone":     func(m *machine) { m.change(func(s *pftest.State) { s.Tokens = []uint64{42} }) },

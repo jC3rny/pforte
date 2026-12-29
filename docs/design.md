@@ -300,6 +300,10 @@ confirmation pforte ends connections only for a `block` rule that
 changed `block` rules, and for unchanged ones whose host names have new addresses, `apply` prints that open
 connections may continue. New addresses of an unchanged rule end nothing. `refresh`, `boot` and a rollback never end connections.
 
+pf keeps the table of a removed rule while a connection of that rule is open, and for some seconds after
+`pfctl -k`. No loaded rule uses such a table, so it does not count when pforte compares the anchor with the
+confirmed rules.
+
 ## Commands
 
 | Command | Root | Does |

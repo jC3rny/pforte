@@ -249,6 +249,11 @@ func TestStatus(t *testing.T) {
 	if text := m.run(exitOK, []string{"status"}, "the confirmed rules", "  Ping \"č\"\n", "  web\n", " ago): 192.0.2.10 2001:db8::10").output(); strings.Contains(text, "\x1b") {
 		t.Errorf("control characters of other software reach the terminal: %q", text)
 	}
+	// As pf does while a connection of a removed rule is still open.
+	m.change(func(s *pftest.State) { s.Tables["r_removed"] = []string{"192.0.2.10"} })
+	if s = m.status(); s.Loaded != report.LoadedConfirmed {
+		t.Errorf("with the table of a removed rule: %+v", s)
+	}
 	m.change(func(s *pftest.State) { s.Tables["r_web"] = []string{"192.0.2.99"}; s.Main = "" })
 	if s = m.status(); s.Loaded != report.LoadedDifferent || s.PF.AnchorPoint {
 		t.Errorf("changed by others: %+v", s)
