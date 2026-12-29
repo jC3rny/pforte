@@ -9,6 +9,7 @@
 package main
 
 import (
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
@@ -31,11 +32,17 @@ const usage = `Usage:
       open the terminal UI for the rules of the macOS packet filter
       (default draft: $XDG_CONFIG_HOME/pforte/rules.json or ~/.config/pforte/rules.json,
       colours: config.json in the same directory)
+  pforte completion zsh
+      print the completion script for zsh, for pforte and pfortectl. Load it in ~/.zshrc after compinit:
+      eval "$(pforte completion zsh)"
   pforte version
       show version, license and source
   pforte help
       show this help
 `
+
+//go:embed completion.zsh
+var zshCompletion string
 
 const (
 	exitOK          = 0
@@ -81,6 +88,11 @@ func start(args []string, sys system, out, errOut io.Writer) int {
 	case len(args) == 1 && (args[0] == "version" || args[0] == "--version"):
 		_, _ = io.WriteString(out, notice.Text("pforte"))
 		return exitOK
+	case len(args) == 2 && args[0] == "completion" && args[1] == "zsh":
+		_, _ = io.WriteString(out, zshCompletion)
+		return exitOK
+	case args[0] == "completion":
+		return fail(exitUsage, "completion needs the name of a shell, and zsh is the only one it knows\n"+usage)
 	case len(args) == 2 && args[0] == "--draft":
 		path = args[1]
 	case len(args) == 1 && strings.HasPrefix(args[0], "--draft="):
