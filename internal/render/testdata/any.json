@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "block-in",
+      "direction": "in",
+      "action": "block"
+    },
+    {
+      "id": "dns-out",
+      "direction": "out",
+      "action": "pass",
+      "protocol": "udp",
+      "ports": [
+        "53"
+      ]
+    }
+  ]
+}

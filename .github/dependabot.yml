@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Jan Černý
+#
+# Weekly updates, one pull request per group. Nothing is merged automatically: pfortectl runs as root,
+# so a person looks at every update.
+# "fix" changes what users get and leads to a patch release, "ci" does not.
+#
+# Go: the version is in Dockerfile (what builds the binaries) and in go.mod (the oldest that may build
+# them). An update of the golang image works alone; raise the "go" line in go.mod in the same pull
+# request to keep both equal. A higher "go" line without the image fails, GOTOOLCHAIN is local.
+# Not covered: the version of govulncheck in Dockerfile, raise it by hand.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      go-modules:
+        patterns: ["*"]
+    commit-message:
+      prefix: fix
+
+  # The golang image carries the standard library that ends up in the binaries.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ["*"]
+    commit-message:
+      prefix: fix
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

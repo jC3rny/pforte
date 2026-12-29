@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Jan Černý
+#
+# Checks pull requests and main. The work is in validate.yml.
+# Required checks for main: "validate / build", "validate / macos (macos-26)" and
+# "validate / macos (macos-26-intel)".
+# The release pull request is opened with GITHUB_TOKEN, and GitHub starts no workflows for those:
+# close and reopen it to get the checks, or merge it as an administrator.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the running checks. On main every commit is checked.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml

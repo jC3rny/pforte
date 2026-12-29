@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "ping-in",
+      "direction": "in",
+      "action": "pass",
+      "protocol": "icmp",
+      "remote": [
+        "198.51.100.0/24",
+        "2001:db8::/32"
+      ]
+    },
+    {
+      "id": "ping-any",
+      "direction": "out",
+      "action": "block",
+      "protocol": "icmp"
+    }
+  ]
+}

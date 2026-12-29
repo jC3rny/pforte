@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (C) 2026 Jan Černý -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.jc3rny.pforte</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/local/libexec/pfortectl</string>
+		<string>boot</string>
+		<string>--startup</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardOutPath</key>
+	<string>/var/log/pforte.log</string>
+	<key>StandardErrorPath</key>
+	<string>/var/log/pforte.log</string>
+</dict>
+</plist>
