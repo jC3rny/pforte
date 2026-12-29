@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "v4",
+      "direction": "out",
+      "action": "block",
+      "protocol": "tcp",
+      "remote": [
+        "v4.example.com"
+      ],
+      "ports": [
+        "443"
+      ]
+    },
+    {
+      "id": "v6",
+      "direction": "out",
+      "action": "block",
+      "remote": [
+        "v6.example.com"
+      ]
+    }
+  ]
+}

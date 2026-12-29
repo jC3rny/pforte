@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Jan Černý
+#
+# All checks, for ci.yml and release.yml: the make targets on Linux, then the binaries built there with
+# the real pf on macOS. A release publishes the archives of this run, so what was tested is what users
+# get. Needs no secrets. The callers set the concurrency group, a second one here could block them.
+name: validate
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag to check and build, already validated by the caller (empty = the commit of the run)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || '' }}
+          persist-credentials: false
+
+      # The Makefile takes the version from git without this.
+      - name: Use the tag as the version
+        if: inputs.tag != ''
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "VERSION=$TAG" >>"$GITHUB_ENV"
+
+      - run: make lint
+      - run: make vulncheck
+      - run: make test
+      - run: make build
+      - run: make dist
+
+      # The macOS job tests the binaries of make build, users get those of make dist.
+      - name: Check that the archives hold the same binaries
+        run: |
+          for arch in arm64 amd64; do
+            for program in pforte pfortectl; do
+              tar -xzOf dist/pforte_*_darwin_"$arch".tar.gz --wildcards "*/$program" |
+                cmp - "dist/$program-darwin-$arch"
+            done
+          done
+
+      # overwrite: a repeated run may have uploaded them before.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binaries
+          path: dist/*-darwin-*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  # Neither Go nor Docker here: only what macOS has, as on the machine of a user.
+  macos:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    name: macos (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || '' }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: binaries
+          path: dist
+
+      - name: Make the binaries executable, an artifact does not keep the mode
+        run: chmod +x dist/*-darwin-*
+
+      - name: Check that the binaries start and know their version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          arch=$(uname -m | sed 's/x86_64/amd64/')
+          for program in pforte pfortectl; do
+            line=$("dist/$program-darwin-$arch" version | head -1)
+            echo "$line"
+            if [ -n "$TAG" ] && [ "$line" != "$program $TAG" ]; then
+              echo "::error::expected $program $TAG"
+              exit 1
+            fi
+          done
+
+      - run: make check-pf
+
+      # Changes the firewall of the runner, which is thrown away afterwards.
+      - run: make integration

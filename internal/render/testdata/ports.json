@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "web",
+      "name": "Web \"všude\" # \\",
+      "direction": "out",
+      "action": "block",
+      "protocol": "tcp",
+      "remote": [
+        "203.0.113.9"
+      ],
+      "ports": [
+        "443",
+        "8000-8010",
+        "1-65535",
+        "443",
+        "80-80"
+      ]
+    },
+    {
+      "id": "game",
+      "name": "Hra $x <r>",
+      "direction": "in",
+      "action": "pass",
+      "protocol": "udp",
+      "ports": [
+        "27015-27030"
+      ]
+    }
+  ]
+}

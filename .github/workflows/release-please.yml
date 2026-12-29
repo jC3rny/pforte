@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Jan Černý
+#
+# Keeps a release pull request with the next version and CHANGELOG.md up to date, from the
+# Conventional Commits on main. Merging it creates the tag and the GitHub release, and release.yml adds
+# the archives. The first version is 0.1.0: "initial-version" in release-please-config.json counts as
+# long as .release-please-manifest.json is empty.
+# Needs the repository setting "Allow GitHub Actions to create and approve pull requests" (Settings,
+# Actions, General). Without it the job fails, because GITHUB_TOKEN may not open the pull request.
+# The pull request is opened with GITHUB_TOKEN, and GitHub starts no workflows for those: close and
+# reopen it to get the checks, or merge it as an administrator.
+# The release is public before release.yml has tested it, so a failure there leaves a release without
+# archives. Use "Re-run failed jobs"; "Re-run all jobs" finds the release already made and publishes
+# nothing. If it fails again, fix the cause on main and release the next patch version. Do not move the
+# tag.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release branch, the tag and the release
+      pull-requests: write # the release pull request and its labels
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  release:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    # The most that release.yml may use. Only its publish job does.
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}

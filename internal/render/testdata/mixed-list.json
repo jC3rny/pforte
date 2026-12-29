@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "telemetry",
+      "direction": "out",
+      "action": "block",
+      "protocol": "tcp",
+      "remote": [
+        "dual.example.com",
+        "2001:db8:1::/48",
+        "192.0.2.1",
+        "198.51.100.0/24",
+        "192.0.2.1"
+      ],
+      "ports": [
+        "443"
+      ]
+    }
+  ]
+}
