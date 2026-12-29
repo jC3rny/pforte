@@ -4,8 +4,10 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"syscall"
@@ -38,7 +40,12 @@ func openUI(m *machine) *screen {
 		SysProcAttr: &syscall.SysProcAttr{Setsid: true, Setctty: true}}
 	m.must(s.cmd.Start())
 	m.must(terminal.Close())
-	m.t.Cleanup(func() { _ = s.cmd.Process.Kill() })
+	// The UI asks for the status after every apply and does not wait for it when it ends. That status would
+	// still write to the directory that is removed next.
+	m.t.Cleanup(func() {
+		_ = s.cmd.Process.Kill()
+		m.eventually("the end of all processes", func() bool { return m.processes() == 0 })
+	})
 	go func() {
 		for buffer := make([]byte, 4096); ; {
 			n, err := keyboard.Read(buffer)
@@ -50,6 +57,19 @@ func openUI(m *machine) *screen {
 	}()
 	s.shows("rules[")
 	return s
+}
+
+// processes counts those that were started with a path of the machine.
+func (m *machine) processes() (n int) {
+	m.t.Helper()
+	files, err := filepath.Glob("/proc/[0-9]*/cmdline")
+	m.must(err)
+	for _, file := range files {
+		if line, err := os.ReadFile(file); err == nil && bytes.Contains(line, []byte(m.root)) { //nolint:gosec // from /proc
+			n++
+		}
+	}
+	return n
 }
 
 func (s *screen) keys(text string) *screen {
