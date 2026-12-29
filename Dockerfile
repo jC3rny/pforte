@@ -34,7 +34,7 @@ ARG BINARIES=pfortectl
 RUN mkdir /out && scripts/licenses.sh $BINARIES >/out/THIRD_PARTY_LICENSES
 
 # shellcheck: only the source of its binary. The image has no shell.
-FROM koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb AS shellcheck
+FROM koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 AS shellcheck
 
 # lint-files: the scripts and the workflows, whose run blocks actionlint passes to shellcheck.
 # actionlint resolves calls between workflows only inside a repository, for which .git is enough.
@@ -46,7 +46,7 @@ COPY scripts scripts
 RUN mkdir .git && shellcheck scripts/*.sh && actionlint
 
 # golangci: only the source of the linter binary. Its image has an older Go than the module needs.
-FROM golangci/golangci-lint:v2.15.0@sha256:fbfcfd12a6f8d7f1b97b3362ca80fc2a244d46863148c73cb88e7793af96c481 AS golangci
+FROM golangci/golangci-lint:v2.16.0@sha256:8e228091f8898f4c47250baee41ec2a45efe3a4e8d34872a3d041b05ce86ff93 AS golangci
 
 # lint: golangci-lint with .golangci.yml, for darwin because that is what ships.
 FROM source AS lint
